@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Numeric Processing Suite</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #1e1ec9;
+     --accent1: #8ddc0f; 
+    --accent2: #fc5c7d;
+    --accent3: #5cf0c4;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: rgb(146, 142, 142);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 2rem;
+    height: 60px;
+    gap: 4px;
+  }
+  .nav-logo {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: lightpink;
+    margin-right: auto;
+    letter-spacing: -0.02em;
+  }
+  .nav-logo span { color: var(--accent1); }
+  .nav-btn {
+    padding: 0.4rem 1rem;
+    border: none; background: transparent;
+    color:lightyellow;
+    font-family: sans-serif;
+    font-size: 0.78rem;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .nav-btn:hover { color:orange; background:rgb(101, 30, 30); }
+  .nav-btn.active { color: var(--text); background: var(--surface2); }
+  .nav-btn.active::after {
+    content: '';
+    position: absolute; bottom: -13px; left: 50%;
+    transform: translateX(-50%);
+    width: 24px; height: 2px;
+    background: var(--accent1);
+    border-radius: 2px;
+  }
+  .nav-tag {
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .tag-str { background: rgba(124,92,252,0.2); color: var(--accent1); }
+  .tag-math { background: rgba(252,92,125,0.2); color: var(--accent2); }
+  .tag-db { background: rgba(92,240,196,0.2); color: var(--accent3); }
+ 
+  .page { display:none; padding-top: 80px; min-height: 100vh; }
+  .page.active { display:block; }
+  #home { display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding: 80px 2rem 2rem; }
+  #home.active { display:flex; }
+ 
+  .grid-bg {
+    position: fixed; inset:0; z-index:0; pointer-events:none;
+    background-image: linear-gradient(rgba(124,92,252,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,92,252,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+ 
+  .home-content { position:relative; z-index:1; max-width: 680px; }
+  .home-eyebrow { font-size:1rem; letter-spacing:0.1rem; color:navy; text-transform:uppercase; margin-bottom:1.5rem; opacity:0; animation: fadeUp 0.6s 0.2s forwards;font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif }
+  .home-title { font-family:var(--font-head); font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight:800; line-height:1.05; letter-spacing:-0.03em; margin-bottom:1.5rem; opacity:0; animation: fadeUp 0.6s 0.4s forwards; text-shadow: 1.5px 1px  1px black;}
+  .g1 { background:linear-gradient(135deg,var(--accent1),#a78bfa);-webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .g2 { background:linear-gradient(135deg,var(--accent2),#f97316); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .g3 { background:linear-gradient(135deg,var(--accent3),#22d3ee); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .home-sub { color:white; font-size:0.88rem; line-height:1.7; margin-bottom:3rem; opacity:0; animation: fadeUp 0.6s 0.6s forwards; }
+  .home-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; opacity:0; animation: fadeUp 0.6s 0.8s forwards; width:100%; }
+  @media(max-width:600px){ .home-cards{ grid-template-columns:1fr; } }
+  .home-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.4rem; cursor:pointer; transition:all 0.25s; text-align:left; }
+  .home-card:hover { transform:translateY(-4px); border-color:var(--accent1); box-shadow:0 8px 30px rgba(124,92,252,0.15); }
+  .home-card:nth-child(2):hover { border-color:var(--accent2); box-shadow:0 8px 30px rgba(252,92,125,0.15); }
+  .home-card:nth-child(3):hover { border-color:var(--accent3); box-shadow:0 8px 30px rgba(92,240,196,0.15); }
+  .card-icon { font-size:1.8rem; margin-bottom:0.7rem; }
+  .card-title { font-family:sans-serif; font-weight:700; font-size:0.95rem; margin-bottom:0.35rem; }
+  .card-desc { color:lightcoral; font-size:0.72rem; line-height:1.55; }
+ 
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+ 
+  .sec-header { max-width:900px; margin:0 auto 2rem; padding:0 2rem; }
+  .sec-title { font-family:var(--font-head); font-size:1.7rem; font-weight:800; letter-spacing:-0.02em; margin-bottom:0.3rem;color:black }
+  .sec-sub { color:navy; font-size:0.9rem; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:0.62rem; margin-bottom:0.8rem; color:white;background-color:black;}
+ 
+  /* ===== STRINGS ===== */
+  #strings .inner, #math .inner, #database .inner { max-width:900px; margin:0 auto; padding:0 2rem 4rem; }
+  #database .inner { max-width:1000px; }
+ 
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.4rem; margin-bottom:1.4rem; }
+  .panel label { display:block; font-size:0.65rem; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:0.5rem; }
+  .str-input {
+    width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); font-family:var(--font-mono); font-size:0.95rem; padding:0.7rem 1rem;
+    outline:none; transition:border-color 0.2s;
+  }
+  .str-input:focus { border-color:var(--accent1); }
+  .str-input + .str-input { margin-top:0.7rem; }
+ 
+  .ops-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:0.65rem; margin-bottom:1.4rem; }
+  .op-btn {
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    color:var(--text); font-family:var(--font-mono); font-size:0.76rem; padding:0.65rem 0.9rem;
+    cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:0.45rem;
+  }
+  .op-btn:hover { background:var(--surface2); border-color:var(--accent1); color:var(--accent1); transform:translateY(-2px); }
+ 
+  .result-box { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.4rem; min-height:80px; }
+  .result-label { font-size:0.62rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:0.6rem; }
+  .result-val { font-family:var(--font-mono); font-size:0.98rem; color:var(--accent3); word-break:break-all; }
+  .result-val.flash { animation:flash 0.35s ease; }
+  @keyframes flash { 0%,100%{opacity:1} 50%{opacity:0.3} }
+ 
+  /* ===== MATH ===== */
+  .math-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.4rem; }
+  @media(max-width:620px){ .math-grid{ grid-template-columns:1fr; } }
+  .math-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.4rem; }
+  .math-card-title { font-family:var(--font-head); font-size:0.82rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:0.65rem; }
+  .math-input {
+    flex:1; min-width:70px; background:var(--bg); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); font-family:var(--font-mono); font-size:0.88rem; padding:0.6rem 0.75rem;
+    outline:none; transition:border-color 0.2s;
+  }
+  .math-input:focus { border-color:var(--accent2); }
+  .math-row { display:flex; gap:0.55rem; margin-bottom:0.55rem; flex-wrap:wrap; }
+  .cb { background:linear-gradient(135deg,var(--accent2),#f97316); border:none; border-radius:8px; color:#fff; font-family:var(--font-mono); font-size:0.76rem; padding:0.6rem 0.9rem; cursor:pointer; transition:opacity 0.2s,transform 0.2s; white-space:nowrap; }
+  .cb:hover { opacity:0.85; transform:translateY(-1px); }
+  .math-res { margin-top:0.9rem; padding:0.75rem; background:var(--bg); border-radius:8px; border:1px solid var(--border); font-size:0.88rem; color:var(--accent2); min-height:38px; }
+  .trig-btns { display:flex; flex-wrap:wrap; gap:0.45rem; }
+  .tb { background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:var(--font-mono); font-size:0.73rem; padding:0.5rem 0.75rem; cursor:pointer; transition:all 0.2s; }
+  .tb:hover,.tb.active-t { border-color:var(--accent2); color:var(--accent2); background:rgba(252,92,125,0.1); }
+ 
+  .calculator { background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:1.2rem; grid-column:span 2; }
+  @media(max-width:620px){ .calculator{ grid-column:span 1; } }
+  .calc-display { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:1rem; text-align:right; margin-bottom:0.9rem; font-size:1.4rem; color:var(--text); min-height:58px; word-break:break-all; }
+  .calc-display .expr { font-size:0.72rem; color:var(--muted); min-height:18px; }
+  .calc-keys { display:grid; grid-template-columns:repeat(4,1fr); gap:0.45rem; }
+  .ck { background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:var(--font-mono); font-size:0.92rem; padding:0.75rem; cursor:pointer; transition:all 0.15s; text-align:center; }
+  .ck:hover { background:var(--surface2); transform:scale(0.96); }
+  .ck.op { color:var(--accent2); }
+  .ck.eq { background:linear-gradient(135deg,var(--accent2),#f97316); border-color:transparent; color:#fff; }
+  .ck.fn { color:var(--accent1); font-size:0.72rem; }
+  .ck.clr { color:#ff6b6b; }
+ 
+  /* ===== DB ===== */
+  .db-layout { display:grid; grid-template-columns:1fr 1.6fr; gap:1.4rem; }
+  @media(max-width:700px){ .db-layout{ grid-template-columns:1fr; } }
+  .db-form { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.4rem; height:fit-content; }
+  .db-form-title { font-family:var(--font-head); font-size:0.98rem; font-weight:700; margin-bottom:1.1rem; display:flex; align-items:center; gap:0.5rem; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--accent3); }
+  .db-field { margin-bottom:0.75rem; }
+  .db-field label { display:block; font-size:0.62rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.38rem; }
+  .db-input { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:var(--font-mono); font-size:0.84rem; padding:0.6rem 0.85rem; outline:none; transition:border-color 0.2s; }
+  .db-input:focus { border-color:var(--accent3); }
+  .db-actions { display:flex; gap:0.55rem; flex-wrap:wrap; margin-top:0.9rem; }
+  .db-btn { flex:1; min-width:72px; border:none; border-radius:8px; font-family:var(--font-mono); font-size:0.72rem; padding:0.6rem 0.7rem; cursor:pointer; transition:all 0.2s; font-weight:500; }
+  .db-add { background:rgba(92,240,196,0.12); color:var(--accent3); border:1px solid rgba(92,240,196,0.3); }
+  .db-add:hover { background:rgba(92,240,196,0.22); }
+  .db-upd { background:rgba(124,92,252,0.12); color:var(--accent1); border:1px solid rgba(124,92,252,0.3); }
+  .db-upd:hover { background:rgba(124,92,252,0.22); }
+  .db-del { background:rgba(252,92,125,0.12); color:var(--accent2); border:1px solid rgba(252,92,125,0.3); }
+  .db-del:hover { background:rgba(252,92,125,0.22); }
+  .db-clr { background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+  .db-clr:hover { color:var(--text); }
+  .db-msg { margin-top:0.9rem; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.76rem; display:none; }
+  .db-msg.show { display:block; animation:fadeUp 0.3s forwards; }
+  .db-msg.ok { background:rgba(92,240,196,0.1); color:var(--accent3); border:1px solid rgba(92,240,196,0.2); }
+  .db-msg.err { background:rgba(252,92,125,0.1); color:var(--accent2); border:1px solid rgba(252,92,125,0.2); }
+ 
+  .db-table-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+  .db-table-hdr { padding:0.9rem 1.3rem; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+  .db-table-title { font-family:var(--font-head); font-size:0.95rem; font-weight:700; display:flex; align-items:center; gap:0.5rem; }
+  .db-cnt { font-size:0.62rem; background:rgba(92,240,196,0.12); color:var(--accent3); border:1px solid rgba(92,240,196,0.3); padding:2px 8px; border-radius:20px; }
+  .db-search { background:var(--bg); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:var(--font-mono); font-size:0.78rem; padding:0.42rem 0.75rem; outline:none; width:150px; transition:border-color 0.2s; }
+  .db-search:focus { border-color:var(--accent3); }
+  .db-table-wrap { overflow-x:auto; max-height:430px; overflow-y:auto; }
+  table { width:100%; border-collapse:collapse; }
+  thead { position:sticky; top:0; background:var(--surface2); }
+  th { text-align:left; font-size:0.62rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.09em; padding:0.75rem 0.9rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+  td { font-size:0.81rem; padding:0.75rem 0.9rem; border-bottom:1px solid rgba(42,42,61,0.5); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tr.hl td { background:rgba(124,92,252,0.06); }
+  tr:hover td { background:rgba(255,255,255,0.018); }
+  .row-actions { display:flex; gap:0.35rem; }
+  .r-edit,.r-del { border:none; border-radius:5px; font-family:var(--font-mono); font-size:0.66rem; padding:0.28rem 0.55rem; cursor:pointer; transition:all 0.2s; }
+  .r-edit { background:rgba(124,92,252,0.14); color:var(--accent1); }
+  .r-edit:hover { background:rgba(124,92,252,0.28); }
+  .r-del { background:rgba(252,92,125,0.14); color:var(--accent2); }
+  .r-del:hover { background:rgba(252,92,125,0.28); }
+  .empty-st { text-align:center; padding:2.5rem; color:var(--muted); font-size:0.82rem; }
+  .empty-st .ic { font-size:1.8rem; margin-bottom:0.4rem; }
+ 
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+ 
+  .toast { position:fixed; bottom:1.8rem; right:1.8rem; z-index:999; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:0.75rem 1.1rem; font-size:0.78rem; transform:translateY(80px); opacity:0; transition:all 0.3s; max-width:280px; }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .toast.tg { border-left:3px solid var(--accent3); }
+  .toast.tr { border-left:3px solid var(--accent2); }
+  .toast.tp { border-left:3px solid var(--accent1); }
+</style>
+</head>
+<body>
+ 
+<div class="grid-bg"></div>
+<div id="toast" class="toast"></div>
+ 
+<nav>
+  <div class="nav-logo">Numeric Processing <span>Suite</span></div>
+  <button class="nav-btn active" onclick="gotoPage('home',this)">Home</button>
+  <button class="nav-btn" onclick="gotoPage('strings',this)">Strings <span class="nav-tag tag-str">STR</span></button>
+  <button class="nav-btn" onclick="gotoPage('math',this)">Math <span class="nav-tag tag-math">∑</span></button>
+  <button class="nav-btn" onclick="gotoPage('database',this)">Database <span class="nav-tag tag-db">DB</span></button>
+</nav>
+ 
+<!-- HOME -->
+<div id="home" class="page active">
+  <div class="home-content">
+    <div class="home-eyebrow"> 🤯 Numeric Processing Suite 🤯</div>
+    <h1 class="home-title"><span class="g1">String</span> · <span class="g2">Math</span><br>· <span class="g3">Database</span></h1>
+    <p class="home-sub">An all in one toolkit for string processing, mathematical operations <br>and CRUD interaction using Apache Derby</p>
+    <div class="home-cards">
+      <div class="home-card" onclick="gotoPage('strings',document.querySelectorAll('.nav-btn')[1])">
+        <div class="card-icon">🆎</div>
+        <div class="card-title">String Operations</div>
+        <div class="card-desc">Length, reverse, palindrome, case conversion, word count, initials,& more.</div>
+      </div>
+      <div class="home-card" onclick="gotoPage('math',document.querySelectorAll('.nav-btn')[2])">
+        <div class="card-icon">📐</div>
+        <div class="card-title">Math Functions</div>
+        <div class="card-desc">Arithmetic, trig ,& full calculator.</div>
+      </div>
+      <div class="home-card" onclick="gotoPage('database',document.querySelectorAll('.nav-btn')[3])">
+        <div class="card-icon">🗄️</div>
+        <div class="card-title">Derby Database</div>
+        <div class="card-desc">Full CRUD simulation — Create, Read, Update, Delete — on an in-browser Derby-style store.</div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- STRINGS -->
+<div id="strings" class="page">
+  <div class="inner">
+    <div class="sec-header">
+      <span class="pill tag-str">Feature 1</span>
+      <div class="sec-title">String Operations</div>
+      <div class="sec-sub">Enter strings and click any operation for instant results.</div>
+    </div>
+    <div class="panel">
+      <label>String A (Primary)</label>
+      <input class="str-input" id="strA" placeholder="Type your first string here...">
+      <label style="margin-top:0.8rem">String B (for Concatenate.)</label>
+      <input class="str-input" id="strB" placeholder="Optional second string...">
+    </div>
+    <div class="ops-grid">
+      <button class="op-btn" onclick="sop('length')">📏 Length</button>
+      <button class="op-btn" onclick="sop('reverse')">🔄 Reverse</button>
+      <button class="op-btn" onclick="sop('palindrome')">🪞 Palindrome?</button>
+      <button class="op-btn" onclick="sop('upper')">🔠 Uppercase</button>
+      <button class="op-btn" onclick="sop('lower')">🔡 Lowercase</button>
+      <button class="op-btn" onclick="sop('titlecase')">🅰️ Title Case</button>
+      <button class="op-btn" onclick="sop('concat')">🔗 Concatenate</button>
+      <button class="op-btn" onclick="sop('initials')">✏️ Initials</button>
+      <button class="op-btn" onclick="sop('wordcount')">📝 Word Count</button>
+      <button class="op-btn" onclick="sop('charfreq')">🔢 Char Frequency</button>
+      <button class="op-btn" onclick="sop('trim')">✂️ Trim</button>
+      <button class="op-btn" onclick="sop('vowels')">🔤 Count Vowels</button>
+      
+    </div>
+    <div class="result-box">
+      <div class="result-label">Result</div>
+      <div class="result-val" id="strRes">— awaiting operation —</div>
+    </div>
+  </div>
+</div>
+ 
+<!-- MATH -->
+<div id="math" class="page">
+  <div class="inner">
+    <div class="sec-header">
+      <span class="pill tag-math">Feature 2</span>
+      <div class="sec-title">Math Functions</div>
+      <div class="sec-sub">Scientific operations and an interactive calculator.</div>
+    </div>
+    <div class="math-grid">
+      <!-- Arithmetic -->
+      <div class="math-card">
+        <div class="math-card-title">Arithmetic</div>
+        <div class="math-row">
+          <input class="math-input" id="arA" type="number" placeholder="A" value="10">
+          <input class="math-input" id="arB" type="number" placeholder="B" value="5">
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.5rem">
+          <button class="cb" onclick="arith('+')">A + B</button>
+          <button class="cb" onclick="arith('-')">A − B</button>
+          <button class="cb" onclick="arith('*')">A × B</button>
+          <button class="cb" onclick="arith('/')">A ÷ B</button>
+          <button class="cb" onclick="arith('%')">A mod B</button>
+          <button class="cb" onclick="arith('**')">A ^ B</button>
+        </div>
+        <div class="math-res" id="arRes">—</div>
+      </div>
+ 
+      
+      <!-- Trig -->
+      <div class="math-card">
+        <div class="math-card-title">Trigonometry</div>
+        <div class="math-row">
+          <input class="math-input" id="trigX" type="number" placeholder="angle" value="45">
+          <select class="math-input" id="trigUnit" style="max-width:105px">
+            <option value="deg">degrees</option>
+            <option value="rad">radians</option>
+          </select>
+        </div>
+        <div class="trig-btns" style="margin-top:0.6rem">
+          <button class="tb" onclick="trig('sin',this)">sin</button>
+          <button class="tb" onclick="trig('cos',this)">cos</button>
+          <button class="tb" onclick="trig('tan',this)">tan</button>
+          
+        </div>
+       <div class="math-res" id="trigRes">—</div> 
+      </div>
+ 
+      
+        
+       
+      <!-- Calculator -->
+      <div class="calculator">
+        <div class="math-card-title">Interactive Calculator</div>
+        <div class="calc-display">
+          <div class="expr" id="calcE"></div>
+          <div id="calcD">0</div>
+        </div>
+        <div class="calc-keys">
+          <button class="ck fn" onclick="ck('Math.sin(')">sin</button>
+          <button class="ck fn" onclick="ck('Math.cos(')">cos</button>
+          <button class="ck fn" onclick="ck('Math.tan(')">tan</button>
+          <button class="ck fn" onclick="ck('Math.sqrt(')">√</button>
+          <button class="ck clr" onclick="cc()">C</button>
+          <button class="ck clr" onclick="cd()">⌫</button>
+          <button class="ck op" onclick="ck('%')">%</button>
+          <button class="ck op" onclick="ck('/')">÷</button>
+          <button class="ck" onclick="ck('7')">7</button>
+          <button class="ck" onclick="ck('8')">8</button>
+          <button class="ck" onclick="ck('9')">9</button>
+          <button class="ck op" onclick="ck('*')">×</button>
+          <button class="ck" onclick="ck('4')">4</button>
+          <button class="ck" onclick="ck('5')">5</button>
+          <button class="ck" onclick="ck('6')">6</button>
+          <button class="ck op" onclick="ck('-')">−</button>
+          <button class="ck" onclick="ck('1')">1</button>
+          <button class="ck" onclick="ck('2')">2</button>
+          <button class="ck" onclick="ck('3')">3</button>
+          <button class="ck op" onclick="ck('+')">+</button>
+          <button class="ck" onclick="ck('0')">0</button>
+          <button class="ck" onclick="ck('.')">.</button>
+          <button class="ck op" onclick="ck('**')">xʸ</button>
+          <button class="ck eq" onclick="ce()">=</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- DATABASE -->
+<div id="database" class="page">
+  <div class="inner">
+    <div class="sec-header">
+      <span class="pill tag-db">Feature 3</span>
+      <div class="sec-title">Derby Database — CRUD</div>
+      <div class="sec-sub">Simulated Apache Derby in-browser store. Data persists via localStorage.</div>
+    </div>
+    <div class="db-layout">
+      <div class="db-form">
+        <div class="db-form-title"><div class="dot"></div>Record Form</div>
+        <input type="hidden" id="editId">
+        <div class="db-field">
+          <label>Record ID</label>
+          <input class="db-input" id="dbId" placeholder="Auto-assigned" disabled>
+        </div>
+        <div class="db-field">
+          <label>Name *</label>
+          <input class="db-input" id="dbName" placeholder="Full name">
+        </div>
+        <div class="db-field">
+          <label>Email *</label>
+          <input class="db-input" id="dbEmail" placeholder="email@example.com">
+        </div>
+        <div class="db-field">
+          <label>Department</label>
+          <select class="db-input" id="dbDept">
+            <option value="">— Select —</option>
+            <option>Engineering</option>
+            <option>Design</option>
+            <option>Marketing</option>
+            <option>Finance</option>
+            <option>HR</option>
+            <option>Operations</option>
+          </select>
+        </div>
+        <div class="db-field">
+          <label>Salary</label>
+          <input class="db-input" id="dbSal" placeholder="e.g. 75000" type="number">
+        </div>
+        <div class="db-actions">
+          <button class="db-btn db-add" onclick="dbC()">➕ Create</button>
+          <button class="db-btn db-upd" onclick="dbU()">✏️ Update</button>
+          <button class="db-btn db-del" onclick="dbDS()">🗑 Delete</button>
+          <button class="db-btn db-clr" onclick="dbClear()">✕ Clear</button>
+        </div>
+        <div class="db-msg" id="dbMsg"></div>
+        <div style="margin-top:1.3rem">
+          <div class="result-label">Last SQL Statement</div>
+          <div class="result-val" id="sqlPrev" style="font-size:0.76rem;color:var(--accent1);margin-top:0.45rem">—</div>
+        </div>
+      </div>
+ 
+      <div class="db-table-card">
+        <div class="db-table-hdr">
+          <div class="db-table-title">EMPLOYEES <span class="db-cnt" id="dbCnt">0 rows</span></div>
+          <input class="db-search" id="dbSearch" placeholder="🔍 Search..." oninput="renderDB()">
+        </div>
+        <div class="db-table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Name</th><th>Email</th><th>Dept</th><th>Salary</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="dbBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<script>
+/* NAV */
+function gotoPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+ 
+/* TOAST */
+function toast(msg,cls='tg'){
+  const t=document.getElementById('toast');
+  t.className='toast '+cls; t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+ 
+/* ============ STRING OPS ============ */
+function sop(op){
+  const a=document.getElementById('strA').value;
+  const b=document.getElementById('strB').value;
+  let r='';
+  switch(op){
+    case 'length':    r=`Length of "${a}" = ${a.length}`; break;
+    case 'reverse':   r=a.split('').reverse().join(''); break;
+    case 'palindrome':{const c=a.toLowerCase().replace(/[^a-z0-9]/g,''); r=`"${a}" is ${c===c.split('').reverse().join('')?'✅ a Palindrome':'❌ NOT a Palindrome'}`; break;}
+    case 'upper':     r=a.toUpperCase(); break;
+    case 'lower':     r=a.toLowerCase(); break;
+    case 'titlecase': r=a.replace(/\w\S*/g,t=>t[0].toUpperCase()+t.slice(1).toLowerCase()); break;
+    case 'concat':    r=a+b; break;
+    case 'initials':  r=a.split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join('.')+'.'; break;
+    case 'wordcount': r=`Word count: ${a.trim().split(/\s+/).filter(Boolean).length}`; break;
+    case 'charfreq':{ const f={}; for(const c of a)f[c]=(f[c]||0)+1; r=Object.entries(f).sort((x,y)=>y[1]-x[1]).map(([c,n])=>`'${c==='\''? "'":c}':${n}`).join('  '); break;}
+    case 'trim':      r=`"${a.trim()}"`; break;
+    case 'vowels':    r=`Vowel count: ${(a.match(/[aeiouAEIOU]/g)||[]).length}`; break;
+   
+  }
+  const el=document.getElementById('strRes');
+  el.textContent=r||'(empty result)';
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+ 
+/* ============ MATH ============ */
+function arith(op){
+  const a=parseFloat(document.getElementById('arA').value);
+  const b=parseFloat(document.getElementById('arB').value);
+  const map={'+':a+b,'-':a-b,'*':a*b,'/':b===0?'Division by zero':a/b,'%':a%b,'**':Math.pow(a,b)};
+  const sym={'+':'+','-':'−','*':'×','/':'÷','%':'mod','**':'^'};
+  const r=map[op];
+  document.getElementById('arRes').textContent=`${a} ${sym[op]} ${b} = ${typeof r==='number'?+r.toFixed(8):r}`;
+}
+ 
+function unary(op){
+  const x=parseFloat(document.getElementById('uniX').value);
+  let r;
+  switch(op){
+    case 'sqrt':  r=x<0?'Undefined (negative)':Math.sqrt(x); break;
+    case 'cbrt':  r=Math.cbrt(x); break;
+    case 'fact':  if(x<0||x>170||!Number.isInteger(x)){r='Enter integer 0–170';break;} let f=1; for(let i=2;i<=x;i++)f*=i; r=f; break;
+    case 'log10': r=x<=0?'Undefined':Math.log10(x); break;
+    case 'ln':    r=x<=0?'Undefined':Math.log(x); break;
+    case 'abs':   r=Math.abs(x); break;
+    case 'floor': r=Math.floor(x); break;
+    case 'ceil':  r=Math.ceil(x); break;
+  }
+  document.getElementById('uniRes').textContent=`${op}(${x}) = ${typeof r==='number'?+r.toFixed(8):r}`;
+}
+ 
+function trig(fn,btn){
+  let x=parseFloat(document.getElementById('trigX').value);
+  const unit=document.getElementById('trigUnit').value;
+  const toRad=unit==='deg'?Math.PI/180:1;
+  const inv=['asin','acos','atan'].includes(fn);
+  if(!inv) x*=toRad;
+  const map={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh};
+  let r=map[fn](x);
+  if(inv&&unit==='deg') r=r*180/Math.PI;
+  document.getElementById('trigRes').textContent=`${fn}(${document.getElementById('trigX').value}${unit==='deg'?'°':' rad'}) = ${+r.toFixed(8)}`;
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('active-t'));
+  btn.classList.add('active-t');
+}
+ 
+function showC(c){
+  const cs={pi:['π',Math.PI],e:['e',Math.E],phi:['φ',(1+Math.sqrt(5))/2],sqrt2:['√2',Math.sqrt(2)]};
+  const [n,v]=cs[c];
+  document.getElementById('constRes').textContent=`${n} = ${v}`;
+}
+ 
+function conv(){
+  const v=parseFloat(document.getElementById('convV').value);
+  const t=document.getElementById('convT').value;
+  const cs={c2f:[v*9/5+32,'°C','°F'],f2c:[(v-32)*5/9,'°F','°C'],km2mi:[v*0.621371,'km','mi'],mi2km:[v/0.621371,'mi','km'],kg2lb:[v*2.20462,'kg','lb'],lb2kg:[v/2.20462,'lb','kg']};
+  const [r,f,to]=cs[t];
+  document.getElementById('constRes').textContent=`${v}${f} = ${+r.toFixed(4)}${to}`;
+}
+ 
+/* Calculator */
+let cExpr='', cNew=true;
+function ck(k){ if(cNew){cExpr='';cNew=false;} cExpr+=k; document.getElementById('calcD').textContent=cExpr.replace(/Math\.sqrt\(/g,'√(').replace(/Math\.sin\(/g,'sin(').replace(/Math\.cos\(/g,'cos(').replace(/Math\.tan\(/g,'tan(').replace(/\*\*/g,'^').replace(/\*/g,'×').replace(/\//g,'÷')||'0'; }
+function cc(){ cExpr=''; document.getElementById('calcD').textContent='0'; document.getElementById('calcE').textContent=''; cNew=true; }
+function cd(){ cExpr=cExpr.slice(0,-1); document.getElementById('calcD').textContent=cExpr||'0'; }
+function ce(){
+  try{
+    const r=Function('"use strict";return ('+cExpr+')')();
+    document.getElementById('calcE').textContent=cExpr.replace(/\*\*/g,'^')+' =';
+    document.getElementById('calcD').textContent=+parseFloat(r).toFixed(10);
+    cExpr=String(r); cNew=true;
+  }catch(e){ document.getElementById('calcD').textContent='Error'; cExpr=''; cNew=true; }
+}
+ 
+/* ============ DATABASE ============ */
+let db=JSON.parse(localStorage.getItem('dtkDB')||'[]');
+let nid=db.length?Math.max(...db.map(r=>r.id))+1:1;
+ 
+function saveDB(){ localStorage.setItem('dtkDB',JSON.stringify(db)); }
+ 
+function renderDB(){
+  const q=document.getElementById('dbSearch').value.toLowerCase();
+  const rows=q?db.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q))):db;
+  document.getElementById('dbCnt').textContent=`${db.length} row${db.length!==1?'s':''}`;
+  const tbody=document.getElementById('dbBody');
+  if(!rows.length){ tbody.innerHTML=`<tr><td colspan="6"><div class="empty-st"><div class="ic">🗄️</div>No records found.</div></td></tr>`; return; }
+  tbody.innerHTML=rows.map(r=>`<tr id="row${r.id}">
+    <td><span style="color:var(--muted);font-size:0.72rem">#${r.id}</span></td>
+    <td>${r.name}</td>
+    <td style="color:var(--muted);font-size:0.78rem">${r.email}</td>
+    <td><span style="background:rgba(124,92,252,0.1);color:var(--accent1);padding:2px 7px;border-radius:4px;font-size:0.7rem">${r.dept||'—'}</span></td>
+    <td style="color:var(--accent3)">${r.sal?'$'+Number(r.sal).toLocaleString():'—'}</td>
+    <td><div class="row-actions">
+      <button class="r-edit" onclick="dbLoad(${r.id})">✏</button>
+      <button class="r-del" onclick="dbDel(${r.id})">✕</button>
+    </div></td>
+  </tr>`).join('');
+}
+ 
+function dbMsg(msg,t='ok'){ const e=document.getElementById('dbMsg'); e.className='db-msg show '+t; e.textContent=msg; setTimeout(()=>e.classList.remove('show'),3000); }
+ 
+function dbC(){
+  const n=document.getElementById('dbName').value.trim();
+  const e=document.getElementById('dbEmail').value.trim();
+  if(!n||!e){dbMsg('Name and Email are required.','err');return;}
+  const rec={id:nid++,name:n,email:e,dept:document.getElementById('dbDept').value,sal:document.getElementById('dbSal').value};
+  db.push(rec); saveDB();
+  document.getElementById('sqlPrev').textContent=`INSERT INTO EMPLOYEES (name,email,dept,salary) VALUES ('${n}','${e}','${rec.dept}','${rec.sal}')`;
+  dbMsg(`✅ Record #${rec.id} created!`); toast(`Created: ${n}`,'tg');
+  renderDB(); dbClear();
+}
+ 
+function dbU(){
+  const id=parseInt(document.getElementById('editId').value);
+  if(!id){dbMsg('Select a record to update.','err');return;}
+  const i=db.findIndex(r=>r.id===id); if(i<0){dbMsg('Record not found.','err');return;}
+  db[i]={id,name:document.getElementById('dbName').value.trim()||db[i].name,email:document.getElementById('dbEmail').value.trim()||db[i].email,dept:document.getElementById('dbDept').value||db[i].dept,sal:document.getElementById('dbSal').value||db[i].sal};
+  saveDB();
+  document.getElementById('sqlPrev').textContent=`UPDATE EMPLOYEES SET name='${db[i].name}',email='${db[i].email}' WHERE id=${id}`;
+  dbMsg(`✅ Record #${id} updated!`); toast(`Updated: ${db[i].name}`,'tp');
+  renderDB(); dbClear();
+}
+ 
+function dbDel(id){
+  const rec=db.find(r=>r.id===id);
+  db=db.filter(r=>r.id!==id); saveDB();
+  document.getElementById('sqlPrev').textContent=`DELETE FROM EMPLOYEES WHERE id=${id}`;
+  dbMsg(`🗑 Record #${id} deleted.`); toast(`Deleted: ${rec?.name}`,'tr');
+  renderDB();
+}
+ 
+function dbDS(){ const id=parseInt(document.getElementById('editId').value); if(!id){dbMsg('Select a record first.','err');return;} dbDel(id); dbClear(); }
+ 
+function dbLoad(id){
+  const r=db.find(x=>x.id===id); if(!r)return;
+  document.getElementById('editId').value=id;
+  document.getElementById('dbId').value='#'+id;
+  document.getElementById('dbName').value=r.name;
+  document.getElementById('dbEmail').value=r.email;
+  document.getElementById('dbDept').value=r.dept;
+  document.getElementById('dbSal').value=r.sal;
+  document.getElementById('sqlPrev').textContent=`SELECT * FROM EMPLOYEES WHERE id=${id}`;
+  document.querySelectorAll('tr').forEach(t=>t.classList.remove('hl'));
+  const row=document.getElementById('row'+id);
+  if(row){row.classList.add('hl');row.scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+ 
+function dbClear(){
+  ['editId','dbId','dbName','dbEmail','dbSal'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('dbDept').value='';
+  document.querySelectorAll('tr').forEach(t=>t.classList.remove('hl'));
+}
+ 
+renderDB();
+</script>
+</body>
+</html>
